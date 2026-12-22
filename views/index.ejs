@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Yomogi&display=swap" rel="stylesheet">
+    <title>CinemaSheet🍿˖✧</title>
+    <style>
+        body { font-family:'Yomogi', cursive; margin: 20px; background-color: #f0f8ff; }
+        h1 { color: #333; }
+        .nav { margin-bottom: 20px; }
+        .btn { padding: 8px 16px; background: #4783fd; color: #fff; text-decoration: none; border-radius: 4px; }
+        .btn-plus { background: #a2d0f3; color: #485b9d; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 0.85rem; }
+        .btn-delete { background: #fcaab0; color: #cc4b5a; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 0.85rem; }
+        .ticket-list { display: flex; flex-wrap: wrap; gap: 20px; }
+
+        .card {
+            position: relative;
+            background-color: #fff;
+            width: 520px;
+            height: 180px;
+            max-width: 100%;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+            display: flex;
+            align-items: center;
+            padding: 15px 15px 15px 55px;
+            box-sizing: border-box;
+            overflow: hidden;
+            color: #454545;
+            transition: background 0.8s ease, border-color 0.8s ease, box-shadow 0.8s ease, color 0.8s ease, transform 0.3s ease;
+            cursor: pointer;
+        }
+        .card::before, .card::after {
+            content: "";
+            z-index: 10;
+            position: absolute;
+            left: 32px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background-color: #f1f1f1;
+        }
+        .card::before { top: -8px; }
+        .card::after { bottom: -8px; }
+        .ticket-dots {
+            z-index: 10;
+            position: absolute;
+            left: 39px;
+            top: 15px;
+            bottom: 15px;
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .ticket-dots li {
+            width: 2px;
+            height: 4px;
+            background-color: #f1f1f1;
+            border-radius: 1px;
+        }
+        .hover-bg {
+            position: absolute;
+            right: -20px;
+            bottom: -20px;
+            width: 60px;
+            height: 60px;
+            background-color: #bce8fd;
+            border-radius: 50%;
+            z-index: 1;
+            transition: transform 0.5s ease;
+            pointer-events: none;
+        }
+        .card:hover .hover-bg { transform: scale(16.5); }
+        .card-body-wrapper {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            gap: 17px;
+            align-items: center;
+            width: 100%;
+        }
+        .card img, .no-image {
+            width: 100px;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 4px;
+            display: block;
+            flex-shrink: 0;
+            filter: grayscale(100%);
+            transition: filter 0.3s ease;
+        }
+        .no-image {
+            background: #eee;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #888;
+            font-size: 0.85rem;
+        }
+        .card:hover img, .card:hover .no-image { filter: grayscale(0%); }
+        .card-body { flex: 1; min-width: 0; }
+        .card h3 {
+            margin: 0 0 10px 0;
+            font-size: 1.1rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: #454545;
+            transition: color 0.3s ease;
+        }
+        .card p {
+            margin: 5px 0;
+            color: #666;
+            font-size: 0.9rem;
+            transition: color 0.3s ease;
+        }
+        .card:hover h3, .card:hover p, .card:hover p strong, .card:hover .progress-box {
+            color: #627181;
+        }
+        .progress-box {
+            margin: 10px 0 0 0;
+            width: fit-content;
+            min-width: 70px;
+            background: rgba(0, 0, 0, 0.05);
+            padding: 8px 12px;
+            border-radius: 4px;
+            text-align: center;
+            font-size: 0.85rem;
+            color: #7f7f7f;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+        .card:hover .progress-box { background: rgba(255, 255, 255, 0.3); }
+        .actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            align-items: flex-end;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 5;
+        }
+        .btn-plus, .btn-delete {
+            width: 100%;
+            text-align: center;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 5px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-plus:hover, .btn-delete:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: #fff;
+            padding: 25px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 450px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            position: relative;
+            color: #454545;
+        }
+        .modal-close {
+            position: absolute;
+            top: 10px; right: 15px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #aaa;
+        }
+        .modal-title { font-size: 1.3rem; margin-bottom: 15px; }
+        .modal-rating { color: #ff9800; font-size: 1.2rem; margin-bottom: 10px; }
+        .modal-review {
+            background: #f9f9f9;
+            padding: 12px;
+            border-radius: 6px;
+            min-height: 80px;
+            white-space: pre-wrap;
+            margin-bottom: 15px;
+            font-size: 0.95rem;
+        }
+        .btn-edit-link {
+            display: inline-block;
+            padding: 8px 16px;
+            background: #4783fd;
+            color: #fff;
+            text-decoration: none;
+            border-radius: 4px;
+            font-size: 0.85rem;
+        }
+
+        .card.completed {
+            background-color: #202940;
+            border: 1.5px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 8px 20px rgba(29, 43, 88, 0.3);
+            color: #ffffff;
+            background-image:
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='140' viewBox='0 0 280 140'%3E%3Cg fill='%23ffffff' fill-opacity='0.4'%3E%3Ccircle cx='10' cy='15' r='1'/%3E%3Ccircle cx='85' cy='10' r='1.2'/%3E%3Ccircle cx='165' cy='15' r='0.8'/%3E%3Ccircle cx='30' cy='80' r='1'/%3E%3Ccircle cx='140' cy='75' r='1.2'/%3E%3Ccircle cx='270' cy='20' r='0.8'/%3E%3Cpath d='M10 35 L28 25 L45 40 L62 28 L78 42' stroke='%23ffffff' stroke-opacity='0.25' stroke-width='0.8' fill='none'/%3E%3Ccircle cx='10' cy='35' r='1.8'/%3E%3Ccircle cx='28' cy='25' r='1.8'/%3E%3Ccircle cx='45' cy='40' r='2'/%3E%3Ccircle cx='62' cy='28' r='1.8'/%3E%3Ccircle cx='78' cy='42' r='1.8'/%3E%3Cpath d='M-5 110 L12 100 L28 108 L45 95 L38 120 M28 108 L38 120' stroke='%23ffffff' stroke-opacity='0.25' stroke-width='0.8' fill='none'/%3E%3Ccircle cx='-5' cy='110' r='1.8'/%3E%3Ccircle cx='12' cy='100' r='1.8'/%3E%3Ccircle cx='28' cy='108' r='1.8'/%3E%3Ccircle cx='45' cy='95' r='2'/%3E%3Ccircle cx='38' cy='120' r='1.8'/%3E%3Cpath d='M165 30 L185 45 L165 60 Z M205 25 L185 45 L205 50 Z M185 45 L170 75 M185 45 L200 70' stroke='%23ffffff' stroke-opacity='0.25' stroke-width='0.8' fill='none'/%3E%3Ccircle cx='165' cy='30' r='1.8'/%3E%3Ccircle cx='165' cy='60' r='1.8'/%3E%3Ccircle cx='205' cy='25' r='1.8'/%3E%3Ccircle cx='205' cy='50' r='1.8'/%3E%3Ccircle cx='185' cy='45' r='2.2'/%3E%3Ccircle cx='170' cy='75' r='1.8'/%3E%3Ccircle cx='200' cy='70' r='1.8'/%3E%3Cpath d='M115 85 L122 100 L138 101 L126 111 L130 127 L115 118 L100 127 L104 111 L92 101 L108 100 Z' stroke='%23ffffff' stroke-opacity='0.25' stroke-width='0.8' fill='none'/%3E%3Ccircle cx='115' cy='85' r='1.8'/%3E%3Ccircle cx='138' cy='101' r='1.8'/%3E%3Ccircle cx='130' cy='127' r='1.8'/%3E%3Ccircle cx='100' cy='127' r='1.8'/%3E%3Ccircle cx='92' cy='101' r='1.8'/%3E%3C/g%3E%3C/svg%3E"),
+                linear-gradient(135deg, #172137 0%, #2e3f64 50%, #475b83 100%);
+            background-size: 280px 140px, cover;
+        }
+        .card.completed h3 { color: #ffffff; text-shadow: 0 0 8px rgba(255, 255, 255, 0.5); }
+        .card.completed p { color: #e0e8ff; }
+        .card.completed .progress-box {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #ffffff;
+        }
+        .card.completed img, .card.completed .no-image {
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+        .card.completed .card-body-wrapper::after {
+            content: "🪽";
+            position: absolute;
+            right: -5px;
+            top: -10px;
+            font-size: 1.2rem;
+            opacity: 0.8;
+            filter: drop-shadow(0 0 5px #ffffff);
+        }
+        .card.completed .hover-bg { background-color: rgba(255, 255, 255, 0.25); }
+        .card.completed:hover .hover-bg { background-color: rgba(255, 255, 255, 0.35); transform: scale(16.5); }
+        .card.completed:hover { filter: none !important; }
+        .card.completed:hover h3, .card.completed:hover p, .card.completed:hover p strong { color: #ffffff !important; }
+        .card.completed span, .card.completed:hover span { color: #3dd961 !important; font-weight: bold; }
+        .card.completed .btn-delete, .card.completed:hover .btn-delete {
+            background-color: #fcaab0 !important;
+            color: #cc4b5a !important;
+        }
+        .card.completed:hover .hover-bg { background-color: rgba(255, 255, 255, 0.23) !important; }
+        .card.completed .hover-bg { z-index: 3 !important; }
+        .card.completed .card-body-wrapper, .card.completed .actions, .card.completed .btn-delete {
+            position: relative !important;
+            z-index: 2 !important;
+        }
+    </style>
+</head>
+<body>
+    <h1>CinemaSheet</h1>
+
+    <div class="nav">
+        <a href="/create" class="btn">＋ 新規チケット登録</a>
+    </div>
+
+    <h2>▸チケット一覧<br></h2>
+
+    <div class="ticket-list">
+        <% if (!tickets || tickets.length === 0) { %>
+            <p>登録されているチケットはありません。</p>
+        <% } else { %>
+            <% tickets.forEach((ticket) => { %>
+                <%
+                    const watched = Number(ticket.current_episode ?? 0);
+                    const total = Number(ticket.total_episodes ?? 0);
+                    const isCompleted = watched >= total && total > 0;
+                %>
+                <div
+                    class="card <%= isCompleted ? 'completed' : '' %>"
+                    data-id="<%= ticket.id %>"
+                    data-title="<%= ticket.title %>"
+                    data-rating="<%= ticket.rating ?? 0 %>"
+                    data-review="<%= ticket.review_comment ?? '' %>"
+                    onclick="openModalFromCard(this)"
+                >
+                    <ul class="ticket-dots">
+                        <li></li><li></li><li></li><li></li><li></li><li></li><li></li>
+                    </ul>
+                    <div class="hover-bg"></div>
+
+                    <div class="card-body-wrapper">
+                        <% if (ticket.poster_path) { %>
+                            <img src="<%= ticket.poster_path %>" alt="<%= ticket.title %>">
+                        <% } else { %>
+                            <div class="no-image">No Image</div>
+                        <% } %>
+
+                        <div class="card-body">
+                            <h3><%= ticket.title %></h3>
+                            <p><strong>配信:</strong> <%= ticket.service_name || '未指定' %></p>
+                            <div class="progress-box">
+                                <strong>進捗</strong> <br>
+                                <%= watched %> / <%= total %> 話
+                            </div>
+                        </div>
+
+                        <div class="actions" onclick="event.stopPropagation();">
+                            <% if (watched < total) { %>
+                                <form action="/tickets/<%= ticket.id %>/progress" method="POST" style="display:inline;">
+                                    <button type="submit" class="btn-plus">＋1話</button>
+                                </form>
+                            <% } else { %>
+                                <span style="color: #2fbf51; font-weight: bold; font-size: 0.85rem;">完走！</span>
+                            <% } %>
+
+                            <form action="/tickets/<%= ticket.id %>/delete" method="POST" onsubmit="return confirm('本当に削除しますか？');" style="display:inline;">
+                                <button type="submit" class="btn-delete">削除</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            <% }) %>
+        <% } %>
+    </div>
+
+    <div id="reviewModal" class="modal-overlay" onclick="closeModal()">
+        <div class="modal-content" onclick="event.stopPropagation();">
+            <span class="modal-close" onclick="closeModal()">&times;</span>
+            <h3 id="modalTitle" class="modal-title"></h3>
+            <div id="modalRating" class="modal-rating"></div>
+            <div id="modalReview" class="modal-review"></div>
+            <a id="modalEditBtn" href="#" class="btn-edit-link">感想を編集・入力する</a>
+        </div>
+    </div>
+
+    <script>
+        function openModalFromCard(el) {
+            const title = el.dataset.title || '';
+            const ratingNum = parseInt(el.dataset.rating, 10) || 0;
+            const review = el.dataset.review || '';
+            const id = el.dataset.id || '';
+
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalRating').textContent = ratingNum > 0 ? '★'.repeat(ratingNum) : '未評価';
+            document.getElementById('modalReview').textContent = review || '感想はまだ登録されていません。';
+            document.getElementById('modalEditBtn').href = '/review?id=' + encodeURIComponent(id);
+            document.getElementById('reviewModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('reviewModal').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
+
